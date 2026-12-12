@@ -3,7 +3,7 @@ title: "XML Document"
 source_url: "https://ufcpp.net/study/csharp/misc/sp_xmldoc/"
 content_type: "Article"
 published_at: "2015-05-06T14:12:32"
-updated_at: "2024-08-31T17:24:47"
+updated_at: "2026-12-12T22:16:33+09:00"
 tags: []
 umbraco_id: 1340
 parent_id: 1338
@@ -266,3 +266,64 @@ C#では、この <code>///</code> で始まるコメントは特別な意味を
 		<td markdown="1">プロパティの説明</td>
 	</tr>
 </table>
+
+## <a id="inheritdoc"></a>ドキュメンテーションコメントの継承
+
+`<inheritdoc/>` を使うと、基底クラスのメソッドなどから説明を引き継げます。
+全部を引き継ぐだけでなく、オーバーライド先で一部の説明だけを書き換えることもできます。
+例えば、`summary` と `remarks` は共通のまま、`returns` だけを独自に書く場合です。
+
+```csharp {title="戻り値の説明だけを書き換える"}
+class A : A<int>
+{
+    /// <returns>override returns</returns>
+    /// <inheritdoc cref="A{T}.M"/>
+    public override string M()
+    {
+        return base.M();
+    }
+}
+
+class B : A<int>
+{
+    /// <summary>
+    /// <inheritdoc cref="A{T}.M"/>
+    /// </summary>
+    /// <remarks>
+    /// <inheritdoc cref="A{T}.M"/>
+    /// </remarks>
+    /// <returns>override returns</returns>
+    public override string M()
+    {
+        return base.M();
+    }
+}
+
+class A<T>
+{
+    /// <summary>
+    /// summary
+    /// </summary>
+    /// <remarks>
+    /// remarks
+    /// </remarks>
+    /// <returns>
+    /// returns
+    /// </returns>
+    public virtual string M() => "";
+}
+```
+
+以下は、[Sandcastle Help File Builder の `inheritdoc` の展開規則](https://ewsoftware.github.io/XMLCommentsGuide/html/86453FFB-B978-4A2A-9EB5-70E118CA8073.htm)に沿った説明です。
+`A.M` のように `summary` などと同じ階層に `<inheritdoc/>` を置くと、参照先の説明を引き継ぎます。
+ただし、オーバーライド先に書いた `returns` が優先されるので、戻り値の説明は `override returns` になります。
+`summary` と `remarks` は `A<T>.M` のものを引き継ぎます。
+
+`B.M` のように `summary` や `remarks` の中に置くと、それぞれに対応する説明だけを引き継げます。
+この例でも `summary` と `remarks` は共通で、`returns` だけが独自の説明になります。
+他のタグもまとめて引き継ぐ `A.M` に対して、`B.M` は引き継ぐ項目を明示しています。
+
+なお、C#コンパイラが出力するXMLには `<inheritdoc/>` がそのまま残り、参照先の説明はコピーされません。
+説明を展開するのは、それに対応したIDEやドキュメント生成ツールです。
+[Visual Studio 2019 16.4 以降も `inheritdoc` に対応](https://learn.microsoft.com/ja-jp/dotnet/csharp/language-reference/xmldoc/recommended-tags#inheritdoc)していますが、
+特にタグの中に置く書き方や表示される項目は、使用するツール・バージョンで確認してください。
